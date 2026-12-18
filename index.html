@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAMB CBT Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #eef2f5;
+      font-family: Arial, sans-serif;
+      padding: 16px;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 300px;
+      background: #dfe4ea;
+      border: 2px solid #7f8c8d;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+
+    .header {
+      background: #1a5276;
+      color: #fff;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .display-wrap {
+      padding: 10px;
+      background: #dfe4ea;
+    }
+
+    .display {
+      width: 100%;
+      height: 52px;
+      background: #ffffff;
+      border: 2px inset #bdc3c7;
+      border-radius: 3px;
+      font-size: 24px;
+      font-family: "Courier New", Courier, monospace;
+      text-align: right;
+      padding: 0 10px;
+      color: #222;
+      outline: none;
+    }
+
+    .sub-display {
+      height: 16px;
+      font-size: 11px;
+      color: #555;
+      text-align: right;
+      margin-bottom: 4px;
+      padding-right: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 0 10px 12px 10px;
+    }
+
+    button {
+      height: 44px;
+      font-size: 16px;
+      font-weight: bold;
+      border: 1px solid #888;
+      border-radius: 3px;
+      background: linear-gradient(to bottom, #ffffff, #e6e6e6);
+      color: #222;
+      cursor: pointer;
+    }
+
+    button:active {
+      background: #d0d7de;
+      transform: translateY(1px);
+    }
+
+    .op {
+      background: linear-gradient(to bottom, #f0f4f8, #d6e0ea);
+      color: #1a5276;
+    }
+
+    .clear {
+      background: linear-gradient(to bottom, #fbeee6, #edbb99);
+      color: #a04000;
+    }
+
+    .equals {
+      background: linear-gradient(to bottom, #2e86c1, #1f618d);
+      color: #fff;
+      border-color: #154360;
+      grid-row: span 2;
+      height: auto;
+    }
+
+    .equals:active {
+      background: #1a5276;
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <div class="header">
+      <span>Calculator</span>
+      <span>UTME</span>
+    </div>
+
+    <div class="display-wrap">
+      <div class="sub-display" id="subDisplay"></div>
+      <input type="text" class="display" id="display" value="0" readonly />
+    </div>
+
+    <div class="buttons">
+      <button class="clear" onclick="clearAll()">C</button>
+      <button class="clear" onclick="backspace()">←</button>
+      <button class="op" onclick="applyPercent()">%</button>
+      <button class="op" onclick="applySqrt()">√</button>
+
+      <button class="op" onclick="toggleSign()">+/-</button>
+      <button class="op" onclick="setOperator('/')">÷</button>
+      <button class="op" onclick="setOperator('*')">×</button>
+      <button class="op" onclick="setOperator('-')">−</button>
+
+      <button onclick="appendNumber('7')">7</button>
+      <button onclick="appendNumber('8')">8</button>
+      <button onclick="appendNumber('9')">9</button>
+      <button class="op" onclick="setOperator('+')">+</button>
+
+      <button onclick="appendNumber('4')">4</button>
+      <button onclick="appendNumber('5')">5</button>
+      <button onclick="appendNumber('6')">6</button>
+      <button class="equals" onclick="calculate()">=</button>
+
+      <button onclick="appendNumber('1')">1</button>
+      <button onclick="appendNumber('2')">2</button>
+      <button onclick="appendNumber('3')">3</button>
+
+      <button class="zero" onclick="appendNumber('0')">0</button>
+      <button onclick="appendDot()">.</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+    const subDisplay = document.getElementById("subDisplay");
+
+    let currentInput = "0";
+    let previousInput = null;
+    let operator = null;
+    let shouldResetDisplay = false;
+
+    function updateScreen() {
+      display.value = currentInput;
+      if (previousInput !== null && operator !== null) {
+        const sym = { "+": "+", "-": "−", "*": "×", "/": "÷" }[operator];
+        subDisplay.textContent = `${previousInput} ${sym}`;
+      } else {
+        subDisplay.textContent = "";
+      }
+    }
+
+    function formatResult(num) {
+      if (!isFinite(num) || isNaN(num)) return "Error";
+      return String(parseFloat(num.toPrecision(12)));
+    }
+
+    function appendNumber(num) {
+      if (currentInput === "Error") clearAll();
+      if (shouldResetDisplay) {
+        currentInput = num;
+        shouldResetDisplay = false;
+      } else {
+        currentInput = currentInput === "0" ? num : currentInput + num;
+      }
+      updateScreen();
+    }
+
+    function appendDot() {
+      if (currentInput === "Error") clearAll();
+      if (shouldResetDisplay) {
+        currentInput = "0.";
+        shouldResetDisplay = false;
+      } else if (!currentInput.includes(".")) {
+        currentInput += ".";
+      }
+      updateScreen();
+    }
+
+    function clearAll() {
+      currentInput = "0";
+      previousInput = null;
+      operator = null;
+      shouldResetDisplay = false;
+      updateScreen();
+    }
+
+    function backspace() {
+      if (currentInput === "Error" || shouldResetDisplay) return;
+      currentInput = currentInput.length > 1 ? currentInput.slice(0, -1) : "0";
+      if (currentInput === "-") currentInput = "0";
+      updateScreen();
+    }
+
+    function toggleSign() {
+      if (currentInput === "0" || currentInput === "Error") return;
+      currentInput = currentInput.startsWith("-")
+        ? currentInput.slice(1)
+        : "-" + currentInput;
+      updateScreen();
+    }
+
+    function applyPercent() {
+      if (currentInput === "Error") return;
+      const val = parseFloat(currentInput);
+      currentInput = formatResult(val / 100);
+      shouldResetDisplay = true;
+      updateScreen();
+    }
+
+    function applySqrt() {
+      if (currentInput === "Error") return;
+      const val = parseFloat(currentInput);
+      if (val < 0) {
+        currentInput = "Error";
+      } else {
+        currentInput = formatResult(Math.sqrt(val));
+      }
+      shouldResetDisplay = true;
+      updateScreen();
+    }
+
+    function compute(a, b, op) {
+      switch (op) {
+        case "+": return a + b;
+        case "-": return a - b;
+        case "*": return a * b;
+        case "/": return b === 0 ? NaN : a / b;
+        default: return b;
+      }
+    }
+
+    function setOperator(op) {
+      if (currentInput === "Error") return;
+      const currentVal = parseFloat(currentInput);
+
+      if (previousInput === null) {
+        previousInput = currentVal;
+      } else if (!shouldResetDisplay && operator) {
+        const result = compute(previousInput, currentVal, operator);
+        if (!isFinite(result) || isNaN(result)) {
+          currentInput = "Error";
+          previousInput = null;
+          operator = null;
+          shouldResetDisplay = true;
+          updateScreen();
+          return;
+        }
+        previousInput = parseFloat(result.toPrecision(12));
+        currentInput = String(previousInput);
+      }
+
+      operator = op;
+      shouldResetDisplay = true;
+      updateScreen();
+    }
+
+    function calculate() {
+      if (operator === null || previousInput === null || currentInput === "Error") return;
+      const currentVal = parseFloat(currentInput);
+      const result = compute(previousInput, currentVal, operator);
+
+      currentInput = formatResult(result);
+      previousInput = null;
+      operator = null;
+      shouldResetDisplay = true;
+      updateScreen();
+    }
+
+    // Keyboard support
+    document.addEventListener("keydown", (e) => {
+      if (e.key >= "0" && e.key <= "9") appendNumber(e.key);
+      else if (e.key === ".") appendDot();
+      else if (["+", "-", "*", "/"].includes(e.key)) setOperator(e.key);
+      else if (e.key === "Enter" || e.key === "=") calculate();
+      else if (e.key === "Backspace") backspace();
+      else if (e.key === "Escape" || e.key.toLowerCase() === "c") clearAll();
+      else if (e.key === "%") applyPercent();
+    });
+  </script>
+</body>
+</html>
